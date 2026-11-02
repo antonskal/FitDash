@@ -1,16 +1,13 @@
 import { useMemo, useState } from 'react';
 import type { CalendarDay } from '@/api/types';
-import { SLEEP_HOUR_COLORS, SLEEP_HOUR_LEGEND, SLEEP_SCORE_COLORS, SLEEP_SCORE_LEGEND } from '@/lib/colors';
-import { dayjs, durationShort, hms, num, pct } from '@/lib/format';
-import { buildWeeks, sleepHourLevel, sleepScoreLevel, sleepScoreStats, sleepStats } from '@/lib/heatmap';
+import { SLEEP_HOUR_COLORS, SLEEP_HOUR_LEGEND } from '@/lib/colors';
+import { dayjs, durationShort, hms, pct } from '@/lib/format';
+import { buildWeeks, sleepHourLevel, sleepStats } from '@/lib/heatmap';
 import { useDashboard } from '@/store/dashboard';
-
-export type SleepMetric = 'hours' | 'score';
 
 interface Props {
   days: CalendarDay[];
   end: string;
-  metric: SleepMetric;
   loading?: boolean;
 }
 
@@ -18,55 +15,31 @@ const DOW = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
 
 const pct100 = (v: number | null) => pct(v == null ? null : v * 100);
 
-/** 52-week grid of nights, one dot per night, colored by hours slept or by Garmin sleep score. */
-export default function SleepMatrix({ days, end, metric, loading }: Props) {
+/** 52-week grid of nights, one dot per night, colored by hours slept. */
+export default function SleepMatrix({ days, end, loading }: Props) {
   const setActiveDate = useDashboard((s) => s.setActiveDate);
   const activeDate = useDashboard((s) => s.activeDate);
   const [tip, setTip] = useState<{ x: number; y: number; date: string } | null>(null);
 
   const byDate = useMemo(() => new Map(days.map((d) => [d.date, d])), [days]);
   const weeks = useMemo(() => buildWeeks(end, 52), [end]);
-  const hours = useMemo(() => sleepStats(days, end), [days, end]);
-  const score = useMemo(() => sleepScoreStats(days, end), [days, end]);
-
-  const colors = metric === 'hours' ? SLEEP_HOUR_COLORS : SLEEP_SCORE_COLORS;
-  const legend = metric === 'hours' ? SLEEP_HOUR_LEGEND : SLEEP_SCORE_LEGEND;
-  const level = (d: CalendarDay) => (metric === 'hours' ? sleepHourLevel(d.sleepS) : sleepScoreLevel(d.sleepScore));
+  const stats = useMemo(() => sleepStats(days, end), [days, end]);
 
   return (
     <div>
       <div className="flex flex-wrap items-baseline gap-x-5 gap-y-1 mb-2 text-[11px] text-ink-dim num">
-        {metric === 'hours' ? (
-          <>
-            <span>
-              <span className="text-ink font-medium">{hours.nights}</span> nights
-            </span>
-            <span>
-              Avg <span className="text-ink font-medium">{durationShort(hours.avgS)}</span>
-            </span>
-            <span>
-              ≥ 8h <span className="font-medium" style={{ color: colors[4] }}>{pct100(hours.pct8h)}</span>
-            </span>
-            <span>
-              &lt; 7h <span className="font-medium" style={{ color: colors[1] }}>{pct100(hours.pctUnder7h)}</span>
-            </span>
-          </>
-        ) : (
-          <>
-            <span>
-              <span className="text-ink font-medium">{score.nights}</span> nights scored
-            </span>
-            <span>
-              Avg <span className="text-ink font-medium">{num(score.avg, 0)}</span>
-            </span>
-            <span>
-              ≥ 80 <span className="font-medium" style={{ color: colors[4] }}>{pct100(score.pctGood)}</span>
-            </span>
-            <span>
-              &lt; 60 <span className="font-medium" style={{ color: colors[1] }}>{pct100(score.pctPoor)}</span>
-            </span>
-          </>
-        )}
+        <span>
+          <span className="text-ink font-medium">{stats.nights}</span> nights
+        </span>
+        <span>
+          Avg <span className="text-ink font-medium">{durationShort(stats.avgS)}</span>
+        </span>
+        <span>
+          ≥ 8h <span className="font-medium" style={{ color: SLEEP_HOUR_COLORS[4] }}>{pct100(stats.pct8h)}</span>
+        </span>
+        <span>
+          &lt; 7h <span className="font-medium" style={{ color: SLEEP_HOUR_COLORS[1] }}>{pct100(stats.pctUnder7h)}</span>
+        </span>
       </div>
 
       <div className="overflow-x-auto pb-1" onMouseLeave={() => setTip(null)}>
@@ -95,20 +68,19 @@ export default function SleepMatrix({ days, end, metric, loading }: Props) {
                   {week.map((date) => {
                     const day = byDate.get(date);
                     const future = date > end;
-                    const lvl = future || !day ? 0 : level(day);
+                    const level = future || !day ? 0 : sleepHourLevel(day.sleepS);
                     const selected = date === activeDate;
-                    const label = metric === 'hours' ? durationShort(day?.sleepS) : `score ${day?.sleepScore ?? '—'}`;
                     return (
                       <button
                         key={date}
                         type="button"
                         disabled={future || !day}
                         className={`cell cell-dot w-[11px] h-[11px] ${selected ? 'ring-1 ring-white/80' : ''}`}
-                        style={{ background: future ? 'transparent' : colors[lvl], opacity: day ? 1 : 0.35 }}
+                        style={{ background: future ? 'transparent' : SLEEP_HOUR_COLORS[level], opacity: day ? 1 : 0.35 }}
                         onClick={() => day && setActiveDate(date)}
                         onMouseEnter={(e) => day && setTip({ x: e.clientX, y: e.clientY, date })}
                         onMouseMove={(e) => day && setTip({ x: e.clientX, y: e.clientY, date })}
-                        aria-label={`${date}: ${label}`}
+                        aria-label={`${date}: ${durationShort(day?.sleepS)}`}
                       />
                     );
                   })}
@@ -120,8 +92,8 @@ export default function SleepMatrix({ days, end, metric, loading }: Props) {
       </div>
 
       <div className="mt-2 flex items-center justify-end gap-3 text-[10px] text-ink-faint">
-        <span>{metric === 'hours' ? 'Hours slept' : 'Sleep score'}</span>
-        {legend.map((l) => (
+        <span>Hours slept</span>
+        {SLEEP_HOUR_LEGEND.map((l) => (
           <span key={l.label} className="inline-flex items-center gap-1">
             <span className="w-[9px] h-[9px] rounded-full" style={{ background: l.color }} />
             {l.label}

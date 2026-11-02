@@ -63,17 +63,6 @@ export const SLEEP_HOUR_LEGEND = [
   { label: '9h+', color: SLEEP_HOUR_COLORS[5] },
 ] as const;
 
-/** Sleep score. Index 0 is no score; then <60 red, 60–69 orange, 70–79 yellow, 80–89 green, 90+ teal. */
-export const SLEEP_SCORE_COLORS = ['#1c2128', C.red, C.orange, C.yellow, '#39d353', C.teal] as const;
-
-export const SLEEP_SCORE_LEGEND = [
-  { label: '<60', color: SLEEP_SCORE_COLORS[1] },
-  { label: '60–69', color: SLEEP_SCORE_COLORS[2] },
-  { label: '70–79', color: SLEEP_SCORE_COLORS[3] },
-  { label: '80–89', color: SLEEP_SCORE_COLORS[4] },
-  { label: '90+', color: SLEEP_SCORE_COLORS[5] },
-] as const;
-
 export function scoreColor(v: number | null | undefined, good = 80, ok = 60): string {
   if (v === null || v === undefined) return C.inkFaint;
   if (v >= good) return C.green;

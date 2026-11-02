@@ -72,16 +72,6 @@ export function sleepHourLevel(seconds: number | null | undefined): number {
   return 5;
 }
 
-/** Bucket for the sleep score matrix: 0 = no score, 1 = <60, 2 = 60–69, 3 = 70–79, 4 = 80–89, 5 = 90+. */
-export function sleepScoreLevel(score: number | null | undefined): number {
-  if (score === null || score === undefined) return 0;
-  if (score < 60) return 1;
-  if (score < 70) return 2;
-  if (score < 80) return 3;
-  if (score < 90) return 4;
-  return 5;
-}
-
 export function sleepStats(days: CalendarDay[], end: string) {
   const nights = days.filter((d) => d.date <= end && (d.sleepS ?? 0) > 0);
   const total = nights.reduce((s, d) => s + (d.sleepS as number), 0);
@@ -93,19 +83,6 @@ export function sleepStats(days: CalendarDay[], end: string) {
     pctUnder7h: nights.length ? count((h) => h < 7) / nights.length : null,
   };
 }
-
-export function sleepScoreStats(days: CalendarDay[], end: string, goodThreshold = 80) {
-  const nights = days.filter((d) => d.date <= end && d.sleepScore != null);
-  const total = nights.reduce((s, d) => s + (d.sleepScore as number), 0);
-  const count = (pred: (v: number) => boolean) => nights.filter((d) => pred(d.sleepScore as number)).length;
-  return {
-    nights: nights.length,
-    avg: nights.length ? total / nights.length : null,
-    pctGood: nights.length ? count((v) => v >= goodThreshold) / nights.length : null,
-    pctPoor: nights.length ? count((v) => v < 60) / nights.length : null,
-  };
-}
-
 /** Monday of the ISO-like week containing `date` (Mon–Sun). */
 export function mondayOf(date: string): string {
   const d = dayjs(date);
