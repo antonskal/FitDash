@@ -404,7 +404,9 @@ class GarminSyncEngine:
                 fit_status = self._ingest_fit(aid, r["sport_category"])
             updates["fit_status"] = fit_status
             updates["fit_parsed_at"] = now_iso() if fit_status == "parsed" else None
-            self.db.upsert("activities", [updates], ["activity_id"])
+            # Partial row: the activity already exists, so UPDATE rather than upsert
+            # (an upsert would fail NOT NULL checks on the columns we don't carry).
+            self.db.update("activities", {"activity_id": aid}, updates)
             done += 1
             self.broker.update("progress", activities_done=done, log_line=f"✓ {label} ({aid}) → {fit_status}")
         return done

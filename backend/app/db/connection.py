@@ -118,6 +118,32 @@ class Database:
                 tx.executemany(sql, normalised)
         return len(normalised)
 
+    def update(
+        self,
+        table: str,
+        key: Mapping[str, Any],
+        values: Mapping[str, Any],
+        conn: sqlite3.Connection | None = None,
+    ) -> int:
+        """Partial `UPDATE` of an existing row; returns the number of rows touched.
+
+        Use this instead of `upsert` when only some columns are known. An upsert
+        with a partial row trips NOT NULL constraints on the omitted columns
+        because SQLite validates the INSERT before it reaches the ON CONFLICT
+        clause.
+        """
+        values = {k: v for k, v in values.items() if k not in key}
+        if not values:
+            return 0
+        assignments = ", ".join(f"{c} = :set_{c}" for c in values)
+        where = " AND ".join(f"{c} = :key_{c}" for c in key)
+        sql = f"UPDATE {table} SET {assignments} WHERE {where}"
+        params = {**{f"set_{c}": v for c, v in values.items()}, **{f"key_{c}": v for c, v in key.items()}}
+        if conn is not None:
+            return conn.execute(sql, params).rowcount
+        with self.transaction() as tx:
+            return tx.execute(sql, params).rowcount
+
     def replace_for_key(
         self,
         table: str,

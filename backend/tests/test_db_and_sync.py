@@ -26,11 +26,34 @@ def test_replace_for_key_drops_orphans(db):
     assert db.query_one("SELECT COUNT(*) AS n FROM sleep_stages")["n"] == 1
 
 
-def _engine(db, authenticated=True):
+def test_update_touches_only_given_columns(db):
+    db.upsert("activities", [{"activity_id": 1, "date": "2026-01-01", "start_ts": 5, "name": "Run", "sport_category": "running",
+                              "fit_status": "pending", "updated_at": "x"}], ["activity_id"])
+    assert db.update("activities", {"activity_id": 1}, {"fit_status": "parsed", "hr_zone_low_1": 100}) == 1
+    row = db.query_one("SELECT date, name, fit_status, hr_zone_low_1 FROM activities WHERE activity_id = 1")
+    assert row == {"date": "2026-01-01", "name": "Run", "fit_status": "parsed", "hr_zone_low_1": 100}
+    assert db.update("activities", {"activity_id": 99}, {"fit_status": "parsed"}) == 0
+
+
+def _engine(db, authenticated=True, **settings_overrides):
     client = MagicMock()
     client.is_authenticated = authenticated
-    settings = Settings(lookback_days=90, sync_overlap_days=1, data_dir=db.path.parent, token_dir=db.path.parent / "tok")
+    settings = Settings(lookback_days=90, sync_overlap_days=1, data_dir=db.path.parent, token_dir=db.path.parent / "tok",
+                        **settings_overrides)
     return GarminSyncEngine(db, client, settings, SyncBroker())
+
+
+def test_enrich_activities_updates_partial_row_without_integrity_error(db):
+    """Enrichment only knows a handful of columns; it must not re-insert the row."""
+    eng = _engine(db, fit_download_enabled=False)
+    db.upsert("activities", [{"activity_id": 7, "date": "2026-10-27", "start_ts": 1, "name": "Yoga",
+                              "sport_category": "yoga", "fit_status": "pending", "updated_at": "x"}], ["activity_id"])
+    eng.client.call.return_value = [{"zoneNumber": 1, "zoneLowBoundary": 100, "secsInZone": 60}]
+
+    assert eng._enrich_activities([{"activity_id": 7}], reprocess=False) == 1
+
+    row = db.query_one("SELECT date, name, fit_status, hr_zone_low_1 FROM activities WHERE activity_id = 7")
+    assert row == {"date": "2026-10-27", "name": "Yoga", "fit_status": "skipped", "hr_zone_low_1": 100}
 
 
 def test_plan_initial_when_no_watermark(db):
