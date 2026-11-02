@@ -117,6 +117,9 @@ body {
 .cell:hover {
   outline: 1px solid rgba(255, 255, 255, 0.55);
 }
+.cell-dot {
+  border-radius: 9999px;
+}
 
 @keyframes pulse-dot {
   0%,

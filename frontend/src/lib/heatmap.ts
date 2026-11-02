@@ -61,6 +61,29 @@ export function intensityLevel(v: number, thresholds: number[]): number {
   return 4;
 }
 
+/** Bucket for the sleep matrix: 0 = no record, 1 = <6h, 2 = 6–7h, 3 = 7–8h, 4 = 8–9h, 5 = 9h+. */
+export function sleepHourLevel(seconds: number | null | undefined): number {
+  if (!seconds || seconds <= 0) return 0;
+  const h = seconds / 3600;
+  if (h < 6) return 1;
+  if (h < 7) return 2;
+  if (h < 8) return 3;
+  if (h < 9) return 4;
+  return 5;
+}
+
+export function sleepStats(days: CalendarDay[], end: string) {
+  const nights = days.filter((d) => d.date <= end && (d.sleepS ?? 0) > 0);
+  const total = nights.reduce((s, d) => s + (d.sleepS as number), 0);
+  const count = (pred: (h: number) => boolean) => nights.filter((d) => pred((d.sleepS as number) / 3600)).length;
+  return {
+    nights: nights.length,
+    avgS: nights.length ? total / nights.length : null,
+    pct8h: nights.length ? count((h) => h >= 8) / nights.length : null,
+    pctUnder7h: nights.length ? count((h) => h < 7) / nights.length : null,
+  };
+}
+
 /** Monday of the ISO-like week containing `date` (Mon–Sun). */
 export function mondayOf(date: string): string {
   const d = dayjs(date);

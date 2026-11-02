@@ -52,6 +52,17 @@ export const PALETTES = {
 } as const;
 export type PaletteName = keyof typeof PALETTES;
 
+/** Hours slept. Index 0 is no recorded sleep; then <6h red, 6–7h orange, 7–8h yellow, 8–9h green, 9h+ teal. */
+export const SLEEP_HOUR_COLORS = ['#1c2128', C.red, C.orange, C.yellow, '#39d353', C.teal] as const;
+
+export const SLEEP_HOUR_LEGEND = [
+  { label: '<6h', color: SLEEP_HOUR_COLORS[1] },
+  { label: '6–7h', color: SLEEP_HOUR_COLORS[2] },
+  { label: '7–8h', color: SLEEP_HOUR_COLORS[3] },
+  { label: '8–9h', color: SLEEP_HOUR_COLORS[4] },
+  { label: '9h+', color: SLEEP_HOUR_COLORS[5] },
+] as const;
+
 export function scoreColor(v: number | null | undefined, good = 80, ok = 60): string {
   if (v === null || v === undefined) return C.inkFaint;
   if (v >= good) return C.green;
