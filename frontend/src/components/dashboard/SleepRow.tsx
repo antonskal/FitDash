@@ -5,8 +5,7 @@ import { base, categoryAxis, timeAxis, valueAxis } from '@/components/charts/the
 import StatCard from '@/components/charts/StatCard';
 import Panel from '@/components/layout/Panel';
 import Row from '@/components/layout/Row';
-import SleepMatrix from '@/components/heatmap/SleepMatrix';
-import { useCalendar, useDaily, useOverview, useSleepDetail } from '@/hooks/queries';
+import { useDaily, useOverview, useSleepDetail } from '@/hooks/queries';
 import { C } from '@/lib/colors';
 import { fmtTs, hms, num, signed, toTzEpoch } from '@/lib/format';
 import { useDashboard } from '@/store/dashboard';
@@ -18,11 +17,8 @@ export default function SleepRow() {
   const { data: daily, isLoading: dLoad } = useDaily();
   const { data: sleep, isLoading: sLoad } = useSleepDetail();
   const { data: overview } = useOverview();
-  const { data: calendar, isLoading: cLoad } = useCalendar();
   const tz = useDashboard((s) => s.timezone);
-  const activeDate = useDashboard((s) => s.activeDate);
   const days = daily?.days ?? [];
-  const calDays = calendar?.days ?? [];
 
   const stagesOption = useMemo<EChartsOption>(() => {
     const dates = days.map((d) => d.date);
@@ -120,9 +116,6 @@ export default function SleepRow() {
 
   return (
     <Row id="sleep" title="Sleep Architecture & Routine Regularity">
-      <Panel className="mb-2" title="Sleep Matrix" subtitle="Hours slept per night · last 52 weeks" loading={cLoad} empty={!cLoad && !calDays.some((x) => x.sleepS)}>
-        <SleepMatrix days={calDays} end={calendar?.end ?? activeDate} loading={cLoad} />
-      </Panel>
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
         <Panel title="Sleep Stages & Duration" loading={dLoad} empty={!days.some((x) => x.total_sleep_s)} bodyClassName="p-1">
           <EChart option={stagesOption} height={260} />
