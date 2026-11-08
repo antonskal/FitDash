@@ -16,7 +16,7 @@ from app.util.timeutil import iso_date, iter_dates, parse_date
 def calendar(db: Database, start: str, end: str, step_goal_default: int) -> dict[str, Any]:
     days: dict[str, dict[str, Any]] = {
         iso_date(d): {"date": iso_date(d), "steps": None, "stepGoal": step_goal_default, "sleepScore": None,
-                      "sleepS": None, "activities": []}
+                      "sleepS": None, "sleepStartTs": None, "sleepEndTs": None, "activities": []}
         for d in iter_dates(parse_date(start), parse_date(end))
     }
     for r in db.query("SELECT date, total_steps, step_goal FROM daily_summaries WHERE date BETWEEN ? AND ?", (start, end)):
@@ -24,10 +24,15 @@ def calendar(db: Database, start: str, end: str, step_goal_default: int) -> dict
             days[r["date"]]["steps"] = r["total_steps"]
             if r["step_goal"]:
                 days[r["date"]]["stepGoal"] = r["step_goal"]
-    for r in db.query("SELECT date, sleep_score, total_sleep_s FROM sleep_sessions WHERE date BETWEEN ? AND ?", (start, end)):
+    for r in db.query(
+        "SELECT date, sleep_score, total_sleep_s, sleep_start_ts, sleep_end_ts FROM sleep_sessions WHERE date BETWEEN ? AND ?",
+        (start, end),
+    ):
         if r["date"] in days:
             days[r["date"]]["sleepScore"] = r["sleep_score"]
             days[r["date"]]["sleepS"] = r["total_sleep_s"]
+            days[r["date"]]["sleepStartTs"] = r["sleep_start_ts"]
+            days[r["date"]]["sleepEndTs"] = r["sleep_end_ts"]
     acts = db.query(
         """SELECT activity_id, date, name, sport_type, sport_category, duration_s, distance_m, calories, avg_hr,
                   training_load, elevation_gain_m, start_ts

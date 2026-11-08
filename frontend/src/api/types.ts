@@ -240,6 +240,9 @@ export interface CalendarDay {
   stepGoal: number;
   sleepScore: number | null;
   sleepS: number | null;
+  /** Epoch ms of falling asleep / waking, when Garmin recorded the night. */
+  sleepStartTs: number | null;
+  sleepEndTs: number | null;
   activities: CalendarActivity[];
 }
 
