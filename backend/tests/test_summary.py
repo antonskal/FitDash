@@ -110,12 +110,14 @@ def test_trend_buckets(seeded):
     assert daily["bucket"] == "day"
     assert [p["start"] for p in daily["points"]] == ["2026-03-01", "2026-03-02", "2026-03-03"]
     assert daily["points"][2]["steps"] is None and daily["points"][2]["workouts"] == 1
+    assert [p["activeDays"] for p in daily["points"]] == [1, 0, 1]  # two workouts on 1 Mar = one active day
 
     weekly = summary(seeded, "2026-01-01", "2026-03-31", tz="UTC")["trend"]
     assert weekly["bucket"] == "week"
     assert weekly["points"][0]["start"] == "2025-12-29"  # Monday of the first week
     wk = next(p for p in weekly["points"] if p["start"] == "2026-02-23")  # Mon 23 Feb – Sun 1 Mar
     assert wk["steps"] == 10000  # avg of 8000 (27 Feb) and 12000 (1 Mar)
+    assert (wk["workouts"], wk["activeDays"], wk["trainingS"]) == (2, 1, 4200)
 
     monthly = summary(seeded, "2025-01-01", "2026-03-31", tz="UTC")["trend"]
     assert monthly["bucket"] == "month" and len(monthly["points"]) == 15

@@ -63,7 +63,7 @@ Range-driven panels: Period Summary, daily steps and intensity, sleep stages and
 
 The first row totals and averages the selected range and compares it with a previous period:
 
-- **Training:** workouts, active days, time, distance, calories, elevation, training load, and a per-sport breakdown.
+- **Training:** workouts and active days, average time per training day (rest days don't dilute it) with the total, distance, calories, training load, and a per-sport breakdown.
 - **Steps:** daily average and median, total, share of days at goal, best day.
 - **Intensity minutes:** average per week against the weekly target (vigorous minutes count double, as on Garmin).
 - **Sleep:** average duration and score, nights ≥ 8h and < 7h, average bedtime and wake time, and bedtime spread.

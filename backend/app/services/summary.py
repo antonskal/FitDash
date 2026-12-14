@@ -230,6 +230,7 @@ def _trend(data: dict[str, Any], start: str, end: str) -> dict[str, Any]:
     days = (parse_date(end) - parse_date(start)).days + 1
     kind = _bucket_kind(days)
     acc: dict[str, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    active: dict[str, set[str]] = defaultdict(set)  # bucket → dates with a workout
     for d in data["daily"]:
         b = acc[_bucket_key(d["date"], kind)]
         if (d["total_steps"] or 0) > 0:
@@ -247,6 +248,7 @@ def _trend(data: dict[str, Any], start: str, end: str) -> dict[str, Any]:
     for a in data["acts"]:
         b = acc[_bucket_key(a["date"], kind)]
         b["trainingS"].append(a["duration_s"] or 0)
+        active[_bucket_key(a["date"], kind)].add(a["date"])
 
     # Every bucket in the range, so gaps show as None instead of vanishing.
     keys: list[str] = []
@@ -269,6 +271,7 @@ def _trend(data: dict[str, Any], start: str, end: str) -> dict[str, Any]:
             "hrv": _r(_avg(b.get("hrv", []))),
             "trainingS": round(sum(b.get("trainingS", [])), 0),
             "workouts": len(b.get("trainingS", [])),
+            "activeDays": len(active.get(k, ())),
         })
     return {"bucket": kind, "points": points}
 

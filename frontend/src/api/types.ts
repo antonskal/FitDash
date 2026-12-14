@@ -425,6 +425,8 @@ export interface SummaryTrendPoint {
   hrv: number | null;
   trainingS: number;
   workouts: number;
+  /** Distinct days with a workout in this bucket. */
+  activeDays: number;
 }
 
 export interface Summary {

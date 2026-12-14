@@ -58,6 +58,10 @@ function Delta({ cur, prev, mode = 'pct', good = 'up', fmt = (v) => signed(v, 1)
   );
 }
 
+/** Average workout time on days with at least one workout; null when there were none. */
+const perTrainingDay = (t: { durationS: number; activeDays: number } | undefined) =>
+  t && t.activeDays > 0 ? t.durationS / t.activeDays : null;
+
 const spark = (pts: SummaryTrendPoint[], f: (p: SummaryTrendPoint) => number | null) =>
   pts.map(f).filter((v): v is number => v != null);
 
@@ -116,12 +120,18 @@ export default function SummaryRow() {
             sub={`${num(t?.activeDays)} active days · ${pct100(t?.activeDaysPct)}`}
           />
           <StatCard
-            label="Training Time"
-            value={durationShort(t?.durationS)}
+            label="Time per Training Day"
+            value={durationShort(perTrainingDay(c?.training))}
             color={C.orange}
-            badge={<Delta cur={t?.durationS} prev={p?.training.durationS} prevLabel={prevLabel(durationShort(p?.training.durationS))} />}
-            spark={spark(pts, (x) => x.trainingS)}
-            sub={`${num((t?.distanceM ?? 0) / 1000, 1)} km · ${num(t?.calories)} kcal · ${num(t?.elevationM)} m ↑`}
+            badge={
+              <Delta
+                cur={perTrainingDay(c?.training)}
+                prev={perTrainingDay(p?.training)}
+                prevLabel={prevLabel(`${durationShort(perTrainingDay(p?.training))} per training day`)}
+              />
+            }
+            spark={spark(pts, (x) => (x.activeDays ? x.trainingS / x.activeDays : null))}
+            sub={`total ${durationShort(t?.durationS)} · ${num((t?.distanceM ?? 0) / 1000, 1)} km · ${num(t?.calories)} kcal`}
           />
           <StatCard
             label="Training Load"
