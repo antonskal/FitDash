@@ -4,7 +4,7 @@ Local-first Garmin Connect dashboard. Syncs health and workout telemetry into SQ
 
 Tokens stay in `./.garmin_tokens`. The database lives in `./data/fitdash.db`. Nothing is sent anywhere except Garmin Connect.
 
-![FitDash dashboard: 52-week activity heatmap, readiness gauges, and intraday heart rate](docs/dashboard.png)
+![FitDash dashboard: last-month Period Summary with change badges and sparklines, per-sport breakdown, 52-week activity heatmap and sleep matrix](docs/dashboard.png)
 
 ## Stack
 
@@ -39,6 +39,39 @@ python run.py --demo --reset    # wipe and regenerate
 Then start the Vite UI as above.
 
 Production-style single process: `cd frontend && npm run build`, then `python run.py` serves `frontend/dist` from `:8000`.
+
+`.claude/launch.json` defines the same two servers (`api`, `web`) for Claude Code's preview pane. Its `api` entry sets `FITDASH_AUTO_SYNC_ON_STARTUP=false`, so previews never call Garmin.
+
+Tests: `cd backend && pytest`. Typecheck: `cd frontend && npm run typecheck`.
+
+## Time range
+
+The top-bar picker sets one range for the whole dashboard:
+
+| Group | Options |
+| --- | --- |
+| Rolling | Today, last 7 / 30 / 90 / 365 days |
+| Calendar | This week, last week, this month, last month, year to date, last year |
+| Since | All time (from your first day of data), since Jan 1 of any year with data, since any date |
+| Custom | Any from → to dates |
+
+The range is stored as a description ("last month") and resolved against today on load, so it stays current and survives reloads. Weeks run Monday–Sunday.
+
+Range-driven panels: Period Summary, daily steps and intensity, sleep stages and regularity, resting-HR trend, intraday HR / stress / body battery, hourly steps heatmap, and the workouts table. The vitals gauges and overnight vitals show the single inspected day. The 52-week grids and the monthly habit and sleep charts keep their own fixed windows for now.
+
+## Period Summary
+
+The first row totals and averages the selected range and compares it with a previous period:
+
+- **Training:** workouts, active days, time, distance, calories, elevation, training load, and a per-sport breakdown.
+- **Steps:** daily average and median, total, share of days at goal, best day.
+- **Intensity minutes:** average per week against the weekly target (vigorous minutes count double, as on Garmin).
+- **Sleep:** average duration and score, nights ≥ 8h and < 7h, average bedtime and wake time, and bedtime spread.
+- **Recovery and body:** resting HR, overnight HRV, stress, body battery, weight and VO2 max.
+
+Averages count only days with data; the row shows `data on X/Y days`. The comparison period is the matching calendar period for calendar ranges (last month vs the month before, YTD vs the same span last year) and an equal-length window just before the range otherwise. Change badges are hidden when the comparison period has less than half the data coverage of the current one. Sparklines use daily points up to 31 days, weekly up to a year, monthly beyond.
+
+Data comes from `GET /api/summary?start=&end=[&prevStart=&prevEnd=][&tz=]`. Without `prevStart`/`prevEnd` it compares with the equal-length window before `start`; `tz` (an IANA zone) sets the clock for bedtime and wake averages.
 
 ## Sync model
 
