@@ -5,6 +5,7 @@ import SyncModal from '@/components/sync/SyncModal';
 import Dashboard from '@/pages/Dashboard';
 import { useAuthStatus, useSettings, useSyncStatus } from '@/hooks/queries';
 import { connectSyncStream } from '@/store/sync';
+import { useDashboard } from '@/store/dashboard';
 
 export default function App() {
   const qc = useQueryClient();
@@ -13,6 +14,9 @@ export default function App() {
   const { data: sync } = useSyncStatus();
   const { data: settings } = useSettings();
   const autoOpened = useRef(false);
+  const setDataStart = useDashboard((s) => s.setDataStart);
+
+  useEffect(() => setDataStart(settings?.bounds.firstDate ?? null), [settings?.bounds.firstDate, setDataStart]);
 
   useEffect(() => connectSyncStream(qc), [qc]);
 

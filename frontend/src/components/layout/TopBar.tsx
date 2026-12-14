@@ -1,14 +1,12 @@
-import { useState } from 'react';
-import { Activity, Calendar, Globe, LogOut, RefreshCw, Settings2, X } from 'lucide-react';
+import { Activity, Globe, LogOut, RefreshCw, Settings2 } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { useAuthStatus, useSyncStatus } from '@/hooks/queries';
-import { useDashboard, type RangePreset } from '@/store/dashboard';
+import { useDashboard } from '@/store/dashboard';
 import { useSyncStream } from '@/store/sync';
 import { relative } from '@/lib/format';
 import SyncStatusBadge from '@/components/sync/SyncStatusBadge';
-
-const PRESETS: Exclude<RangePreset, 'custom'>[] = ['24h', '7d', '30d', '90d', '1y'];
+import RangePicker from './RangePicker';
 
 const TIMEZONES = [
   'local',
@@ -33,13 +31,12 @@ interface TopBarProps {
 }
 
 export default function TopBar({ onOpenSync }: TopBarProps) {
-  const { preset, range, setPreset, setCustomRange, timezone, setTimezone } = useDashboard();
+  const timezone = useDashboard((s) => s.timezone);
+  const setTimezone = useDashboard((s) => s.setTimezone);
   const { data: auth } = useAuthStatus();
   const { data: sync } = useSyncStatus();
   const live = useSyncStream((s) => s.live);
   const qc = useQueryClient();
-  const [custom, setCustom] = useState(false);
-  const [draft, setDraft] = useState(range);
 
   const running = live?.status === 'running' || sync?.isRunning;
   const authed = auth?.state === 'authenticated';
@@ -69,54 +66,7 @@ export default function TopBar({ onOpenSync }: TopBarProps) {
         <span className="hidden sm:inline text-[10px] text-ink-faint uppercase tracking-wider">Garmin telemetry</span>
       </div>
 
-      {/* Date range */}
-      <div className="flex items-center gap-0.5 border border-edge-strong rounded-sm p-0.5">
-        {PRESETS.map((p) => (
-          <button
-            key={p}
-            onClick={() => {
-              setCustom(false);
-              setPreset(p);
-            }}
-            className={`h-6 px-2 text-[11px] rounded-[2px] num whitespace-nowrap ${preset === p ? 'bg-blue/20 text-blue' : 'text-ink-dim hover:text-ink hover:bg-panel-hover'}`}
-          >
-            {p === '24h' ? '24h' : p}
-          </button>
-        ))}
-        <button
-          onClick={() => {
-            setDraft(range);
-            setCustom((c) => !c);
-          }}
-          className={`h-6 px-2 text-[11px] rounded-[2px] flex items-center gap-1 ${preset === 'custom' ? 'bg-blue/20 text-blue' : 'text-ink-dim hover:text-ink hover:bg-panel-hover'}`}
-        >
-          <Calendar size={11} /> Custom
-        </button>
-      </div>
-      {custom && (
-        <div className="flex items-center gap-1 text-xs">
-          <input type="date" className="input h-7 text-xs" value={draft.start} max={draft.end} onChange={(e) => setDraft({ ...draft, start: e.target.value })} />
-          <span className="text-ink-faint">→</span>
-          <input type="date" className="input h-7 text-xs" value={draft.end} min={draft.start} onChange={(e) => setDraft({ ...draft, end: e.target.value })} />
-          <button
-            className="btn btn-primary h-7"
-            onClick={() => {
-              if (draft.start && draft.end && draft.start <= draft.end) {
-                setCustomRange(draft);
-                setCustom(false);
-              }
-            }}
-          >
-            Apply
-          </button>
-          <button className="btn btn-ghost h-7 px-1" onClick={() => setCustom(false)}>
-            <X size={12} />
-          </button>
-        </div>
-      )}
-      <span className="hidden lg:inline text-[11px] text-ink-faint num">
-        {range.start} → {range.end}
-      </span>
+      <RangePicker />
 
       <div className="flex-1" />
 

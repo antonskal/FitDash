@@ -1,36 +1,29 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { addDays, todayStr } from '@/lib/format';
+import {
+  DEFAULT_SPEC,
+  isValidSpec,
+  migrateLegacyPreset,
+  rangeDays,
+  resolveRange,
+  type DateRange,
+  type RangeSpec,
+} from '@/lib/range';
 
-export type RangePreset = '24h' | '7d' | '30d' | '90d' | '1y' | 'custom';
-
-export interface DateRange {
-  start: string; // YYYY-MM-DD inclusive
-  end: string;
-}
-
-const PRESET_DAYS: Record<Exclude<RangePreset, 'custom'>, number> = {
-  '24h': 1,
-  '7d': 7,
-  '30d': 30,
-  '90d': 90,
-  '1y': 365,
-};
-
-export function rangeForPreset(preset: Exclude<RangePreset, 'custom'>, end = todayStr()): DateRange {
-  return { start: addDays(end, -(PRESET_DAYS[preset] - 1)), end };
-}
+export type { DateRange, RangeSpec } from '@/lib/range';
 
 interface DashboardState {
-  preset: RangePreset;
-  range: DateRange;
+  spec: RangeSpec;
+  range: DateRange; // `spec` resolved against today + dataStart
+  dataStart: string | null; // first day with data; anchors "All time"
   activeDate: string; // inspection date (clicking heatmap cell etc.)
   timezone: string; // IANA zone or 'local'
   selectedActivityId: number | null;
   collapsedRows: Record<string, boolean>;
 
-  setPreset: (p: Exclude<RangePreset, 'custom'>) => void;
-  setCustomRange: (r: DateRange) => void;
+  setSpec: (spec: RangeSpec) => void;
+  setDataStart: (d: string | null) => void;
   setActiveDate: (d: string) => void;
   setTimezone: (tz: string) => void;
   selectActivity: (id: number | null) => void;
@@ -40,21 +33,33 @@ interface DashboardState {
 export const useDashboard = create<DashboardState>()(
   persist(
     (set) => ({
-      preset: '7d',
-      range: rangeForPreset('7d'),
+      spec: DEFAULT_SPEC,
+      range: resolveRange(DEFAULT_SPEC, todayStr()),
+      dataStart: null,
       activeDate: todayStr(),
       timezone: 'local',
       selectedActivityId: null,
       collapsedRows: {},
 
-      setPreset: (preset) => set({ preset, range: rangeForPreset(preset), activeDate: todayStr() }),
-      setCustomRange: (range) => set({ preset: 'custom', range, activeDate: range.end }),
+      setSpec: (spec) =>
+        set((s) => {
+          const range = resolveRange(spec, todayStr(), s.dataStart);
+          return { spec, range, activeDate: range.end };
+        }),
+      setDataStart: (dataStart) =>
+        set((s) => {
+          if (dataStart === s.dataStart) return {};
+          const range = resolveRange(s.spec, todayStr(), dataStart);
+          const activeDate = s.activeDate < range.start || s.activeDate > range.end ? range.end : s.activeDate;
+          return { dataStart, range, activeDate };
+        }),
       setActiveDate: (activeDate) =>
         set((s) => {
           // Keep the inspection date inside the visible window.
           if (activeDate < s.range.start || activeDate > s.range.end) {
-            const days = Math.max(1, Math.round((Date.parse(s.range.end) - Date.parse(s.range.start)) / 86400000) + 1);
-            return { activeDate, preset: 'custom', range: { start: addDays(activeDate, -(days - 1)), end: activeDate } };
+            const days = rangeDays(s.range);
+            const range = { start: addDays(activeDate, -(days - 1)), end: activeDate };
+            return { activeDate, spec: { kind: 'custom', ...range }, range };
           }
           return { activeDate };
         }),
@@ -64,11 +69,19 @@ export const useDashboard = create<DashboardState>()(
     }),
     {
       name: 'fitdash-dashboard',
-      partialize: (s) => ({ timezone: s.timezone, collapsedRows: s.collapsedRows, preset: s.preset }),
+      partialize: (s) => ({ timezone: s.timezone, collapsedRows: s.collapsedRows, spec: s.spec }),
       merge: (persisted, current) => {
-        const p = (persisted ?? {}) as Partial<DashboardState>;
-        const preset = p.preset && p.preset !== 'custom' ? p.preset : '7d';
-        return { ...current, ...p, preset, range: rangeForPreset(preset), activeDate: todayStr() };
+        const p = (persisted ?? {}) as Partial<DashboardState> & { preset?: unknown };
+        const spec = isValidSpec(p.spec) ? p.spec : (migrateLegacyPreset(p.preset) ?? DEFAULT_SPEC);
+        const range = resolveRange(spec, todayStr());
+        return {
+          ...current,
+          timezone: p.timezone ?? current.timezone,
+          collapsedRows: p.collapsedRows ?? current.collapsedRows,
+          spec,
+          range,
+          activeDate: range.end,
+        };
       },
     },
   ),

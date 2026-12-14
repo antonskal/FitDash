@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { useDashboard } from '@/store/dashboard';
 import { addDays } from '@/lib/format';
+import { previousRange } from '@/lib/range';
 
 export const useAuthStatus = () =>
   useQuery({ queryKey: ['auth'], queryFn: api.authStatus, refetchInterval: 30_000 });
@@ -51,4 +52,18 @@ export function useActivities(category?: string, q?: string) {
 
 export function useActivityDetail(id: number | null) {
   return useQuery({ queryKey: ['activity', id], queryFn: () => api.activity(id as number), enabled: id !== null });
+}
+
+/** Period totals/averages for the global range, compared with the previous period. */
+export function useSummary() {
+  const spec = useDashboard((s) => s.spec);
+  const range = useDashboard((s) => s.range);
+  const tzSetting = useDashboard((s) => s.timezone);
+  const tz = tzSetting === 'local' ? Intl.DateTimeFormat().resolvedOptions().timeZone : tzSetting;
+  const prev = previousRange(spec, range);
+  return useQuery({
+    queryKey: ['summary', range.start, range.end, prev.start, prev.end, tz],
+    queryFn: () => api.summary(range.start, range.end, prev.start, prev.end, tz),
+    placeholderData: (old) => old,
+  });
 }

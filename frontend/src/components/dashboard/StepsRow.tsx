@@ -67,16 +67,16 @@ export default function StepsRow() {
     });
   }, [daily]);
 
-  const weekMin = (daily?.days ?? []).reduce(
-    (s, d) => s + (d.moderate_intensity_min ?? 0) + (d.vigorous_intensity_min ?? 0),
-    0,
-  );
+  // Normalize to a week so any range compares fairly with the weekly target (vigorous counts double, as on Garmin).
+  const intensityDays = (daily?.days ?? []).filter((d) => d.moderate_intensity_min != null || d.vigorous_intensity_min != null);
+  const creditedMin = intensityDays.reduce((s, d) => s + (d.moderate_intensity_min ?? 0) + 2 * (d.vigorous_intensity_min ?? 0), 0);
+  const perWeek = intensityDays.length ? Math.round((creditedMin / intensityDays.length) * 7) : null;
 
   return (
     <Row
       id="steps"
       title="Steps & Activity Intensity"
-      hint={`Window intensity ${weekMin} min · weekly target ${intensityTarget} min`}
+      hint={`Intensity ${perWeek ?? '—'} min/week avg · target ${intensityTarget} min/week`}
     >
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-2">
         <Panel title="Hourly Steps Heatmap" subtitle="Local hour of day" loading={hLoad} empty={!hourly?.cells.length} bodyClassName="p-1">

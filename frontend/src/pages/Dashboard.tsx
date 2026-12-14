@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import ConsistencyPanel from '@/components/heatmap/ConsistencyPanel';
 import SleepMatrixPanel from '@/components/heatmap/SleepMatrixPanel';
+import SummaryRow from '@/components/dashboard/SummaryRow';
 import VitalsRow from '@/components/dashboard/VitalsRow';
 import BiometricsRow from '@/components/dashboard/BiometricsRow';
 import StepsRow from '@/components/dashboard/StepsRow';
@@ -61,6 +62,7 @@ export default function Dashboard({ onOpenSync }: Props) {
         </div>
       ) : (
         <>
+          <SummaryRow />
           <div className="mb-3">
             <ConsistencyPanel />
           </div>

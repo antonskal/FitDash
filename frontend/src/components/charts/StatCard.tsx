@@ -13,9 +13,11 @@ interface StatCardProps {
   spark?: number[];
   className?: string;
   size?: 'sm' | 'md' | 'lg';
+  /** Shown after the value, e.g. a change-vs-previous badge. */
+  badge?: ReactNode;
 }
 
-export default function StatCard({ label, value, unit, sub, color = C.ink, progress, progressColor = C.green, spark, className = '', size = 'md' }: StatCardProps) {
+export default function StatCard({ label, value, unit, sub, color = C.ink, progress, progressColor = C.green, spark, className = '', size = 'md', badge }: StatCardProps) {
   const valueCls = size === 'lg' ? 'text-3xl' : size === 'sm' ? 'text-lg' : 'text-2xl';
   return (
     <div className={`panel px-3 py-2 flex flex-col justify-between min-w-0 ${className}`}>
@@ -25,6 +27,7 @@ export default function StatCard({ label, value, unit, sub, color = C.ink, progr
           {value ?? '—'}
         </span>
         {unit && <span className="text-[11px] text-ink-faint">{unit}</span>}
+        {badge && <span className="ml-auto pl-1 shrink-0">{badge}</span>}
       </div>
       {spark && spark.length > 1 && <Sparkline data={spark} color={color} />}
       {progress !== undefined && progress !== null && (

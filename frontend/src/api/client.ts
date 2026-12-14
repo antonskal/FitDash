@@ -9,6 +9,7 @@ import type {
   Overview,
   Settings,
   SleepDetail,
+  Summary,
   SyncStatus,
 } from './types';
 
@@ -71,6 +72,8 @@ export const api = {
   sleepDetail: (date: string) => request<SleepDetail>(`/api/sleep/detail${qs({ date })}`),
   metric: (metric: string, start: string, end: string) =>
     request<{ metric: string; points: [string, number][] }>(`/api/metrics/${metric}${qs({ start, end })}`),
+  summary: (start: string, end: string, prevStart: string, prevEnd: string, tz: string) =>
+    request<Summary>(`/api/summary${qs({ start, end, prevStart, prevEnd, tz })}`),
   calendar: (start: string, end: string) => request<CalendarResponse>(`/api/calendar${qs({ start, end })}`),
   activities: (start: string, end: string, category?: string, q?: string) =>
     request<ActivitiesResponse>(`/api/activities${qs({ start, end, category, q })}`),

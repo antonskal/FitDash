@@ -374,3 +374,61 @@ export interface ActivityDetail {
   laps: Lap[];
   strength: StrengthSummary | null;
 }
+
+export interface SummaryPeriod {
+  start: string;
+  end: string;
+  days: number;
+  coverage: { daily: number; sleep: number };
+  training: {
+    workouts: number;
+    activeDays: number;
+    activeDaysPct: number | null;
+    durationS: number;
+    distanceM: number;
+    calories: number;
+    elevationM: number;
+    load: number | null;
+    bySport: { category: SportCategory; count: number; durationS: number; distanceM: number; calories: number }[];
+  };
+  steps: {
+    days: number;
+    total: number | null;
+    avg: number | null;
+    median: number | null;
+    goalDays: number;
+    goalPct: number | null;
+    best: { date: string; steps: number } | null;
+  };
+  intensity: { moderateMin: number; vigorousMin: number; perWeek: number | null; weeklyTarget: number; targetPct: number | null };
+  sleep: {
+    nights: number;
+    avgS: number | null;
+    avgScore: number | null;
+    pct8h: number | null;
+    pctUnder7h: number | null;
+    /** Minutes on an evening-anchored clock (values ≥ 1440 are after midnight). */
+    bedtimeMin: number | null;
+    wakeMin: number | null;
+    bedtimeSdMin: number | null;
+  };
+  recovery: { restingHr: number | null; hrv: number | null; stress: number | null; bbCharged: number | null; bbDrained: number | null };
+  body: { weightStart: number | null; weightEnd: number | null; weightDelta: number | null; vo2maxStart: number | null; vo2maxEnd: number | null };
+}
+
+export interface SummaryTrendPoint {
+  start: string;
+  steps: number | null;
+  sleepS: number | null;
+  sleepScore: number | null;
+  rhr: number | null;
+  hrv: number | null;
+  trainingS: number;
+  workouts: number;
+}
+
+export interface Summary {
+  current: SummaryPeriod;
+  previous: SummaryPeriod;
+  trend: { bucket: 'day' | 'week' | 'month'; points: SummaryTrendPoint[] };
+}
