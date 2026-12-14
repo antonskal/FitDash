@@ -112,10 +112,18 @@ def _load(db: Database, start: str, end: str) -> dict[str, Any]:
     }
 
 
+def worn(day: dict[str, Any]) -> bool:
+    """Garmin stores a row for every synced day, worn or not; a worn day has steps or a resting HR."""
+    return (day["total_steps"] or 0) > 0 or day["resting_hr"] is not None
+
+
 def _period(data: dict[str, Any], start: str, end: str, step_goal_default: int, weekly_target: int,
             tz: tzinfo) -> dict[str, Any]:
     days = (parse_date(end) - parse_date(start)).days + 1
-    daily, sleep, acts = data["daily"], data["sleep"], data["acts"]
+    sleep, acts = data["sleep"], data["acts"]
+    daily = [d for d in data["daily"] if worn(d)]  # days without the watch say nothing, even as zeros
+    # Days the watch could have recorded training: worn days plus any day with a logged workout.
+    tracked_days = len({d["date"] for d in daily} | {a["date"] for a in acts})
 
     # --- Training -----------------------------------------------------------
     by_sport: dict[str, dict[str, float]] = defaultdict(lambda: {"count": 0, "durationS": 0.0, "distanceM": 0.0, "calories": 0.0})
@@ -130,12 +138,13 @@ def _period(data: dict[str, Any], start: str, end: str, step_goal_default: int, 
     training = {
         "workouts": len(acts),
         "activeDays": active_days,
-        "activeDaysPct": _ratio(active_days, days),
+        "activeDaysPct": _ratio(active_days, tracked_days),
         "durationS": sum(a["duration_s"] or 0 for a in acts),
         "distanceM": sum(a["distance_m"] or 0 for a in acts),
         "calories": sum(a["calories"] or 0 for a in acts),
         "elevationM": sum(a["elevation_gain_m"] or 0 for a in acts),
         "load": sum(loads) if loads else None,
+        "loadPerWeek": _r(sum(loads) / tracked_days * 7, 0) if loads and tracked_days else None,
         "bySport": sorted(
             ({"category": k, **{f: round(v, 1) if isinstance(v, float) else v for f, v in s.items()}} for k, s in by_sport.items()),
             key=lambda x: (-x["durationS"], -x["count"]),
@@ -215,7 +224,7 @@ def _period(data: dict[str, Any], start: str, end: str, step_goal_default: int, 
         "start": start,
         "end": end,
         "days": days,
-        "coverage": {"daily": len(daily), "sleep": len(nights)},
+        "coverage": {"worn": len(daily), "tracked": tracked_days, "sleep": len(nights)},
         "training": training,
         "steps": steps_out,
         "intensity": intensity,

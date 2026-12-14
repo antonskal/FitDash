@@ -379,7 +379,8 @@ export interface SummaryPeriod {
   start: string;
   end: string;
   days: number;
-  coverage: { daily: number; sleep: number };
+  /** worn = days with steps or a resting HR; tracked = worn days plus days with a logged workout. */
+  coverage: { worn: number; tracked: number; sleep: number };
   training: {
     workouts: number;
     activeDays: number;
@@ -389,6 +390,8 @@ export interface SummaryPeriod {
     calories: number;
     elevationM: number;
     load: number | null;
+    /** Load per week over tracked days (no-watch days excluded). */
+    loadPerWeek: number | null;
     bySport: { category: SportCategory; count: number; durationS: number; distanceM: number; calories: number }[];
   };
   steps: {

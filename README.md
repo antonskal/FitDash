@@ -69,7 +69,7 @@ The first row totals and averages the selected range and compares it with a prev
 - **Sleep:** average duration and score, nights ≥ 8h and < 7h, average bedtime and wake time, and bedtime spread.
 - **Recovery and body:** resting HR, overnight HRV, stress, body battery, weight and VO2 max.
 
-Averages count only days with data; the row shows `data on X/Y days`. The comparison period is the matching calendar period for calendar ranges (last month vs the month before, YTD vs the same span last year) and an equal-length window just before the range otherwise. Change badges are hidden when the comparison period has less than half the data coverage of the current one. Sparklines use daily points up to 31 days, weekly up to a year, monthly beyond.
+Garmin stores a row for every synced day, worn or not, so the summary only counts days the watch was worn (steps or a resting HR recorded); the row shows `watch worn X/Y days`. Averages, intensity minutes per week, active-day share and load per week all leave out no-watch days, even when Garmin stored zeros for them. The comparison period is the matching calendar period for calendar ranges (last month vs the month before, YTD vs the same span last year) and an equal-length window just before the range otherwise. Change badges are hidden when the watch was worn on less than half as many days (proportionally) in the comparison period. Sparklines use daily points up to 31 days, weekly up to a year, monthly beyond.
 
 Data comes from `GET /api/summary?start=&end=[&prevStart=&prevEnd=][&tz=]`. Without `prevStart`/`prevEnd` it compares with the equal-length window before `start`; `tz` (an IANA zone) sets the clock for bedtime and wake averages.
 

@@ -54,6 +54,25 @@ def seeded(db):
     return db
 
 
+def test_no_watch_days_are_left_out(db):
+    db.upsert("daily_summaries", [
+        day("2026-04-01", total_steps=8000, moderate_intensity_min=30, vigorous_intensity_min=0),
+        # Not worn, but Garmin stored zeros for intensity: must not count as a zero day.
+        day("2026-04-02", moderate_intensity_min=0, vigorous_intensity_min=0),
+        day("2026-04-03"),  # not worn, all empty
+        day("2026-04-04", total_steps=6000, resting_hr=50, moderate_intensity_min=10, vigorous_intensity_min=0),
+    ], ["date"])
+    db.upsert("activities", [{"activity_id": 9, "date": "2026-04-01", "start_ts": 1, "updated_at": "x",
+                              "sport_category": "running", "duration_s": 1800, "training_load": 70}], ["activity_id"])
+    c = summary(db, "2026-04-01", "2026-04-04", tz="UTC")["current"]
+
+    assert c["coverage"] == {"worn": 2, "tracked": 2, "sleep": 0}
+    assert c["steps"]["avg"] == 7000
+    assert c["intensity"]["perWeek"] == 140  # 40 min over 2 worn days, not 3
+    assert c["training"]["activeDaysPct"] == 0.5  # 1 of 2 worn days, not 1 of 4 calendar days
+    assert c["training"]["loadPerWeek"] == 245  # 70 over 2 worn days × 7
+
+
 def test_previous_range_is_equal_length_and_adjacent():
     assert previous_range("2026-03-01", "2026-03-03") == ("2026-02-26", "2026-02-28")
     assert previous_range("2026-03-01", "2026-03-01") == ("2026-02-28", "2026-02-28")
@@ -63,7 +82,8 @@ def test_period_aggregates(seeded):
     out = summary(seeded, "2026-03-01", "2026-03-03", tz="UTC")
     c = out["current"]
     assert c["days"] == 3
-    assert c["coverage"] == {"daily": 3, "sleep": 2}
+    # 3 Mar has a row but no steps or resting HR (watch not worn); its workout still makes it a tracked day.
+    assert c["coverage"] == {"worn": 2, "tracked": 3, "sleep": 2}
 
     t = c["training"]
     assert (t["workouts"], t["activeDays"], t["durationS"], t["distanceM"], t["load"]) == (3, 2, 7800, 15000, 200)

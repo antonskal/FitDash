@@ -73,8 +73,8 @@ export default function SummaryRow() {
   const vs = p ? `vs ${fmtRange(p)}` : '';
   const prevLabel = (v: string) => `${vs}: ${v}`;
 
-  const coverage = c ? c.coverage.daily / c.days : null;
-  const prevCoverage = p ? p.coverage.daily / p.days : null;
+  const coverage = c ? c.coverage.worn / c.days : null;
+  const prevCoverage = p ? p.coverage.worn / p.days : null;
   // Compare only when the previous period is at least half as well covered as this one.
   const comparable = coverage != null && prevCoverage != null && coverage > 0 && prevCoverage >= coverage * 0.5;
   const hint = c ? `${fmtRange(c)} · ${vs} · ${data?.trend.bucket === 'day' ? 'daily' : data?.trend.bucket + 'ly'} sparklines` : undefined;
@@ -97,12 +97,12 @@ export default function SummaryRow() {
           <span
             className="text-[10px] num"
             style={{ color: coverage != null && coverage < 0.7 ? C.orange : C.inkFaint }}
-            title="Days with daily data in the selected range. Averages only count days with data."
+            title="Days the watch was worn (steps or a resting HR recorded). Averages and per-week figures leave out the other days."
           >
-            {isFetching && !isLoading ? 'updating… · ' : ''}data on {c.coverage.daily}/{c.days} days
+            {isFetching && !isLoading ? 'updating… · ' : ''}watch worn {c.coverage.worn}/{c.days} days
             {p && !comparable && (
               <span style={{ color: C.inkFaint }} title="The comparison period has too little data, so changes are hidden.">
-                {' '}· no comparison (previous period has data on {p.coverage.daily}/{p.days} days)
+                {' '}· no comparison (watch worn {p.coverage.worn}/{p.days} days in the previous period)
               </span>
             )}
           </span>
@@ -117,7 +117,7 @@ export default function SummaryRow() {
             color={C.orange}
             badge={<Delta cur={t?.workouts} prev={p?.training.workouts} prevLabel={prevLabel(num(p?.training.workouts))} />}
             spark={spark(pts, (x) => x.workouts)}
-            sub={`${num(t?.activeDays)} active days · ${pct100(t?.activeDaysPct)}`}
+            sub={`${num(t?.activeDays)} active days · ${pct100(t?.activeDaysPct)} of worn days`}
           />
           <StatCard
             label="Time per Training Day"
@@ -137,7 +137,7 @@ export default function SummaryRow() {
             label="Training Load"
             value={num(t?.load)}
             badge={<Delta cur={t?.load} prev={p?.training.load} good="none" prevLabel={prevLabel(num(p?.training.load))} />}
-            sub={t?.load != null && c ? `${num((t.load / c.days) * 7)} per week` : 'no load data'}
+            sub={t?.loadPerWeek != null ? `${num(t.loadPerWeek)} per week` : 'no load data'}
           />
           <StatCard
             label="Steps / Day"
